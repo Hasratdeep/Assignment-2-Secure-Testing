@@ -1,0 +1,60 @@
+name: "CodeQL Analysis"
+ 
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  schedule:
+    - cron: '33 10 * * 1' # optional weekly scan
+ 
+jobs:
+  analyze:
+    name: Analyze Python Code
+    runs-on: ubuntu-latest
+ 
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+ 
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'python' , 'java' , 'javascript']
+ 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+ 
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+ 
+      # Optional: Install Python dependencies if you have a requirements.txt
+      - name: Install dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          fi
+ 
+      - name: Build Java source files
+        if: matrix.language == 'java'
+        run: |
+          echo "Compiling Java files..."
+          mkdir -p build
+          javac -d build $(find . -name "*.java" || true)
+ 
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+ 
+      - name: Set up JDK
+        uses: actions/setup-java@v3
+        with:
+          distribution: temurin
+          java-version: 17
+ 
+      - name: Compile Java code
+        run: javac assignment1_code_sample.java
